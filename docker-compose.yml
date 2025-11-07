@@ -1,0 +1,212 @@
+services:
+  # PostgreSQL для хранения сырых данных и витрины
+  postgres:
+    image: postgres:15-alpine
+    platform: linux/amd64  # Для совместимости с ARM64 через Rosetta
+    container_name: moex-postgres
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init/postgres_init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - ./init/postgres_moex_pipeline.sql:/docker-entrypoint-initdb.d/postgres_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - moex-network
+
+  # ClickHouse для аналитики
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    platform: linux/amd64
+    container_name: moex-clickhouse
+    ports:
+      - "8123:8123"  # HTTP interface
+      - "9000:9000"  # Native protocol
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./init/clickhouse_moex_pipeline.sql:/init/clickhouse_init.sql:ro
+      - ./config/clickhouse_users.xml:/etc/clickhouse-server/users.d/users.xml:ro
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - moex-network
+
+  # ClickHouse инициализация
+  clickhouse-init:
+    image: clickhouse/clickhouse-server:latest
+    platform: linux/amd64
+    container_name: moex-clickhouse-init
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    volumes:
+      - ./init/clickhouse_moex_pipeline.sql:/init/clickhouse_init.sql:ro
+    entrypoint: >
+      /bin/bash -c "
+      echo 'Initializing ClickHouse...';
+      sleep 5;
+      clickhouse-client --host clickhouse --multiquery < /init/clickhouse_init.sql 2>&1;
+      echo 'ClickHouse initialization completed';
+      "
+    networks:
+      - moex-network
+    restart: "no"
+
+  # Airflow init
+  airflow-init:
+    image: apache/airflow:2.8.0-python3.11
+    platform: linux/amd64
+    container_name: moex-airflow-init
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__CORE__FERNET_KEY: ''
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__API__AUTH_BACKENDS: 'airflow.api.auth.backend.basic_auth'
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: 'true'
+      AIRFLOW__WEBSERVER__SECRET_KEY: 'sber-moex-pipeline-secret-key-change-in-production'
+      _PIP_ADDITIONAL_REQUIREMENTS: clickhouse-connect psycopg2-binary requests pandas
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./logs:/opt/airflow/logs
+      - ./plugins:/opt/airflow/plugins
+      - ./config:/opt/airflow/config
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db init
+        airflow users create \
+          --username admin \
+          --firstname Admin \
+          --lastname User \
+          --role Admin \
+          --email admin@example.com \
+          --password admin
+    networks:
+      - moex-network
+    restart: "no"
+
+  # Airflow scheduler
+  airflow-scheduler:
+    image: apache/airflow:2.8.0-python3.11
+    platform: linux/amd64
+    container_name: moex-airflow-scheduler
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse-init:
+        condition: service_completed_successfully
+      airflow-init:
+        condition: service_completed_successfully
+    restart: always
+    environment:
+      &airflow-common-env
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__CORE__FERNET_KEY: ''
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__API__AUTH_BACKENDS: 'airflow.api.auth.backend.basic_auth'
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: 'true'
+      AIRFLOW__WEBSERVER__SECRET_KEY: 'sber-moex-pipeline-secret-key-change-in-production'
+      _PIP_ADDITIONAL_REQUIREMENTS: clickhouse-connect psycopg2-binary requests pandas
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./logs:/opt/airflow/logs
+      - ./plugins:/opt/airflow/plugins
+      - ./config:/opt/airflow/config
+    command: scheduler
+    networks:
+      - moex-network
+
+  # Airflow webserver
+  airflow-webserver:
+    image: apache/airflow:2.8.0-python3.11
+    platform: linux/amd64
+    container_name: moex-airflow-webserver
+    depends_on:
+      airflow-scheduler:
+        condition: service_started
+    environment:
+      <<: *airflow-common-env
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./logs:/opt/airflow/logs
+      - ./plugins:/opt/airflow/plugins
+      - ./config:/opt/airflow/config
+    ports:
+      - "8080:8080"
+    command: webserver
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - moex-network
+
+  # Superset для визуализации (официальный образ с GitHub)
+  superset:
+    build:
+      context: .
+      dockerfile: Dockerfile.superset
+    platform: linux/amd64
+    container_name: moex-superset
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+      clickhouse-init:
+        condition: service_completed_successfully
+    environment:
+      SUPERSET_SECRET_KEY: 'sber-moex-superset-secret-key-change-in-production'
+    ports:
+      - "8088:8088"
+    volumes:
+      - superset_data:/app/superset_home
+    command: >
+      sh -c "
+      superset db upgrade &&
+      if [ ! -f /app/superset_home/.superset_initialized ]; then
+        superset fab create-admin --username admin --firstname Admin --lastname User --email admin@example.com --password admin &&
+        superset init &&
+        touch /app/superset_home/.superset_initialized
+      fi &&
+      superset run -h 0.0.0.0 -p 8088 --with-threads --reload --debugger
+      "
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8088/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - moex-network
+
+volumes:
+  postgres_data:
+  clickhouse_data:
+  superset_data:
+
+networks:
+  moex-network:
+    driver: bridge
+

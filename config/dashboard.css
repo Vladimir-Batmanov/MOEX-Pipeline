@@ -1,0 +1,220 @@
+/* Dashboard Component Holder (Background) */
+.dashboard-component-chart-holder {
+    background: linear-gradient(145deg, #f5f6fa, #ffffff);
+    border-radius: 20px;
+    box-shadow: 
+        0 6px 12px rgba(0, 0, 0, 0.08),
+        0 2px 4px rgba(0, 0, 0, 0.06);
+    transition: 
+        box-shadow 0.4s cubic-bezier(0.37, 0, 0.63, 1),
+        transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1),
+        opacity 0.8s ease-out;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(30px); /* Slightly larger initial offset for holder */
+    animation: fadeInHolder 0.9s ease-out forwards; /* Slightly longer for hierarchy */
+}
+
+/* Fade-in animation for holder */
+@keyframes fadeInHolder {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.dashboard-component-chart-holder:hover {
+    box-shadow: 
+        0 20px 40px rgba(118, 118, 118, 0.15),
+        0 8px 20px rgba(118, 118, 118, 0.1);
+    transform: translateY(-10px); /* Slightly more lift than chart */
+}
+
+/* Chart Header */
+.css-xojzyz {
+    background: linear-gradient(145deg, #ffffff, #f8f9ff);
+    border-bottom: 1px solid #e8ecef;
+    border-radius: 12px 12px 0 0;
+    padding: 12px 16px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    transition: 
+        box-shadow 0.3s cubic-bezier(0.37, 0, 0.63, 1),
+        background 0.4s ease,
+        transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+    opacity: 0;
+    transform: translateY(-10px); /* Subtle upward slide for header */
+    animation: slideInHeader 0.7s ease-out 0.1s forwards; /* Slightly faster, delayed */
+}
+
+/* Header slide-in animation */
+@keyframes slideInHeader {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.css-xojzyz:hover {
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    background: linear-gradient(145deg, #f8f9ff, #ffffff);
+}
+
+/* Header Title */
+.header-title {
+    display: flex;
+    align-items: center;
+}
+
+.editable-title input {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #2c3e50;
+    text-decoration: none;
+    transition: color 0.3s ease, transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+}
+
+.editable-title input:hover {
+    color: #3498db;
+    transform: translateX(4px); /* Subtle shift on hover */
+}
+
+.editable-title input::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: #3498db;
+    transition: width 0.3s ease;
+}
+
+.editable-title input:hover::after {
+    width: 100%; /* Underline effect on hover */
+}
+
+/* Header Controls (More Options) */
+.header-controls .css-1y2umxh-SliceHeaderControls {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.header-controls .css-1y2umxh-SliceHeaderControls:hover {
+    transform: scale(1.1); /* Subtle zoom on hover */
+}
+
+.header-controls .css-nxtj6w .dot {
+    width: 6px;
+    height: 6px;
+    background: #7f8c8d;
+    border-radius: 50%;
+    margin: 0 2px;
+    transition: background 0.3s ease, transform 0.3s ease;
+}
+
+.header-controls .css-nxtj6w .dot:hover {
+    background: #3498db;
+    transform: scale(1.2); /* Dot grows slightly on hover */
+}
+
+/* Refined Dashboard Chart (for consistency) */
+.dashboard-chart {
+    border: 2px solid #e0e0e0;
+    border-radius: 0 0 16px 16px; /* Rounded bottom corners to match holder */
+    background: linear-gradient(145deg, #ffffff, #f8f9ff);
+    box-shadow: 
+        0 4px 6px rgba(0, 0, 0, 0.1),
+        0 1px 3px rgba(0, 0, 0, 0.08);
+    transition: 
+        transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1),
+        background 0.6s ease,
+        box-shadow 0.4s cubic-bezier(0.37, 0, 0.63, 1),
+        opacity 0.8s ease-out;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    animation: fadeIn 0.8s ease-out 0.2s forwards; /* Delayed slightly after holder */
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.dashboard-chart::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        45deg,
+        rgba(52, 152, 219, 0.1),
+        rgba(155, 89, 182, 0.05)
+    );
+    opacity: 0;
+    transition: opacity 0.4s ease-in-out;
+}
+
+.dashboard-chart:hover {
+    transform: translateY(-8px);
+    background: linear-gradient(145deg, #f8f9ff, #ffffff);
+    box-shadow: 
+        0 15px 30px rgba(118, 118, 118, 0.2),
+        0 5px 15px rgba(118, 118, 118, 0.15);
+}
+
+.dashboard-chart:hover::before {
+    opacity: 1;
+}
+
+.dashboard-chart .chart-content {
+    transform: translateX(-20px);
+    opacity: 0;
+    transition: 
+        transform 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.6s ease-in-out;
+    animation: slideIn 0.8s ease-out 0.3s forwards; /* Further delayed */
+}
+
+@keyframes slideIn {
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.dashboard-chart::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(
+        to right,
+        rgba(52, 152, 219, 0.4),
+        rgba(155, 89 injurious, 182, 0.4)
+    );
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.dashboard-chart:hover::after {
+    opacity: 1;
+}

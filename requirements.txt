@@ -1,0 +1,15 @@
+# Airflow dependencies
+apache-airflow==2.8.0
+apache-airflow-providers-postgres==5.10.0
+
+# Database drivers
+psycopg2-binary==2.9.9
+clickhouse-connect==0.7.0
+
+# Data processing
+pandas==2.2.0
+requests==2.31.0
+
+# SQL
+sqlalchemy==2.0.25
+

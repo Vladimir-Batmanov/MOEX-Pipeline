@@ -1,0 +1,7 @@
+# Используем официальный образ Superset с GitHub
+# Образ: apachesuperset.docker.scarf.sh/apache/superset:3.1.3
+FROM apachesuperset.docker.scarf.sh/apache/superset:3.1.3
+USER root
+# Устанавливаем драйверы ClickHouse
+RUN pip install --upgrade 'clickhouse-connect>=0.6.0' 'clickhouse-sqlalchemy>=0.2.6,<0.3.0'
+USER superset

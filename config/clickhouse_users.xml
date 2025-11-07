@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<clickhouse>
+    <users>
+        <default>
+            <password>s3berCH!2025</password>
+            <networks>
+                <ip>::/0</ip>
+            </networks>
+            <profile>default</profile>
+            <quota>default</quota>
+            <!-- Настройка для исправления ошибки Code 215 в Superset -->
+            <!-- См. https://github.com/apache/superset/issues/23384 -->
+            <prefer_column_name_to_alias>1</prefer_column_name_to_alias>
+        </default>
+    </users>
+    
+    <profiles>
+        <default>
+            <max_memory_usage>10000000000</max_memory_usage>
+            <use_uncompressed_cache>0</use_uncompressed_cache>
+            <load_balancing>random</load_balancing>
+            <!-- Настройка для исправления ошибки Code 215 в Superset -->
+            <prefer_column_name_to_alias>1</prefer_column_name_to_alias>
+        </default>
+    </profiles>
+</clickhouse>
