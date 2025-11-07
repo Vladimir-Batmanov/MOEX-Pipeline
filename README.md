@@ -13,8 +13,8 @@
 ### Установка и запуск
 
 ```bash
-# 1. Клонируйте репозиторий (замените <your-repo-url> на URL вашего репозитория)
-git clone <your-repo-url>
+# 1. Клонируйте репозиторий 
+git clone git@github.com:Vladimir-Batmanov/MOEX-Pipeline.git
 cd moex-pipeline
 
 # 2. Запустите все сервисы
